@@ -1,0 +1,77 @@
+{
+  "Comment": "SCP CRUD → Generate → Validate → Deploy (or Delete)",
+  "StartAt": "RouteByAction",
+  "States": {
+    "Delete": {
+      "End": true,
+      "Resource": "arn:aws:lambda:us-east-1:562328446185:function:policy-synth-scp-ScpDeleteFn-htx5vtUpdE0W",
+      "ResultPath": "$.deleted",
+      "Type": "Task"
+    },
+    "Deploy": {
+      "End": true,
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:us-east-1:562328446185:function:policy-synth-scp-ScpDeployFn-wiN3e2QgJo7G",
+      "Parameters": {
+        "action.$": "$.action",
+        "policyId.$": "$.policyId",
+        "policyName.$": "$.policyName",
+        "policyContent.$": "$.policyContent",
+        "retrieved.$": "$.retrieved",
+        "generated.$": "$.generated",
+        "validated.$": "$.validated"
+      },
+      "ResultPath": "$.deployed"
+    },
+    "Generate": {
+      "Next": "Validate",
+      "Parameters": {
+        "retrieved.$": "$.retrieved"
+      },
+      "Resource": "arn:aws:lambda:us-east-1:562328446185:function:policy-synth-scp-ScpGenerateFn-vxgRzZuCxVb6",
+      "ResultPath": "$.generated",
+      "Type": "Task"
+    },
+    "Retrieve": {
+      "Next": "Generate",
+      "Resource": "arn:aws:lambda:us-east-1:562328446185:function:policy-synth-scp-ScpRetrieveFn-4imo8vMpGsri",
+      "ResultPath": "$.retrieved",
+      "Type": "Task"
+    },
+    "RouteByAction": {
+      "Choices": [
+        {
+          "Next": "Delete",
+          "StringEquals": "DeletePolicy",
+          "Variable": "$.action"
+        },
+        {
+          "Next": "Retrieve",
+          "StringEquals": "CreatePolicy",
+          "Variable": "$.action"
+        },
+        {
+          "Next": "Retrieve",
+          "StringEquals": "UpdatePolicy",
+          "Variable": "$.action"
+        }
+      ],
+      "Default": "Retrieve",
+      "Type": "Choice"
+    },
+    "Validate": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:us-east-1:562328446185:function:policy-synth-scp-ScpValidateFn-57O0KZkY86pM",
+      "Parameters": {
+        "action.$": "$.action",
+        "policyId.$": "$.policyId",
+        "policyName.$": "$.policyName",
+        "policyContent.$": "$.policyContent",
+        "retrieved.$": "$.retrieved",
+        "generated.$": "$.generated"
+      },
+      "ResultPath": "$.validated",
+      "Next": "Deploy"
+    }
+  }
+}
